@@ -20,6 +20,11 @@ type ServerOptions struct {
 	Codec             codec.Codec
 	Registry          *registry.Repository
 
+	// ExtendedAgentCard advertises the extended agent card capability in the
+	// card published to the registry. The handler must be configured with
+	// a2asrv.WithExtendedAgentCard or a2asrv.WithExtendedAgentCardProducer.
+	ExtendedAgentCard bool
+
 	// NATS connection (optional — if NATSConn is set, it's used directly;
 	// otherwise one is created from URL/creds/user/pass).
 	NATSURL   string
@@ -57,6 +62,18 @@ func WithVersion(ver string) ServerOption {
 func WithCapabilities(caps ...string) ServerOption {
 	return func(o *ServerOptions) {
 		o.Capabilities = caps
+	}
+}
+
+// WithExtendedAgentCard advertises that this agent serves an extended
+// (authenticated) Agent Card. Clients built with a2aclient check this flag
+// before calling GetExtendedAgentCard. Pair it with a2asrv.WithExtendedAgentCard
+// (or WithExtendedAgentCardProducer) on the request handler. If the handler
+// uses a2asrv.WithCapabilityChecks, set ExtendedAgentCard: true there too, or
+// the handler rejects the call with a2a.ErrUnsupportedOperation.
+func WithExtendedAgentCard() ServerOption {
+	return func(o *ServerOptions) {
+		o.ExtendedAgentCard = true
 	}
 }
 

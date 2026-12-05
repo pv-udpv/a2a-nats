@@ -321,6 +321,36 @@ sub.Subscribe(func(msg *nats.Msg) {
 events, err := sub.DrainNotifications(ctx, 5*time.Second)
 ```
 
+### 5. Extended Agent Card
+
+Serve a richer card to authenticated callers. Configure the card on the
+handler and advertise it on the registry card:
+
+```go
+handler := a2asrv.NewHandler(agent,
+    a2asrv.WithExtendedAgentCard(extendedCard), // or WithExtendedAgentCardProducer
+    // If you use capability checks, enable the extended card there too,
+    // otherwise the handler returns a2a.ErrUnsupportedOperation:
+    a2asrv.WithCapabilityChecks(&a2a.AgentCapabilities{ExtendedAgentCard: true}),
+)
+server, err := natsserver.NewServer(handler,
+    natsserver.WithAgentID("my-agent"),
+    natsserver.WithCapabilities("mail"),
+    natsserver.WithRegistry(repo.Repository),
+    natsserver.WithExtendedAgentCard(),
+)
+
+// Client side (card discovered from the registry)
+card, err := client.GetExtendedAgentCard(ctx, &a2a.GetExtendedAgentCardRequest{})
+if errors.Is(err, a2a.ErrExtendedCardNotConfigured) {
+    // agent has no extended card
+}
+```
+
+With the protobuf codec, the extended card must include the A2A spec's
+required fields (description, supported interfaces, default input and output
+modes, and skill tags).
+
 ## NATS Topic Design
 
 Subjects follow a hierarchical scheme: `a2a.<capability>.<agentId>[...]`
@@ -432,6 +462,7 @@ layer adds headers for routing and correlation only:
 | `WithNATSConn(conn)` | — | Use existing NATS connection |
 | `WithRegistry(repo)` | — | Repository for registration |
 | `WithCodec(c)` | JSON | Codec for marshaling |
+| `WithExtendedAgentCard()` | off | Advertise the extended agent card capability |
 
 ## Security
 
