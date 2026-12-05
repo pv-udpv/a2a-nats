@@ -68,7 +68,9 @@ func WithCapabilities(caps ...string) ServerOption {
 // WithExtendedAgentCard advertises that this agent serves an extended
 // (authenticated) Agent Card. Clients built with a2aclient check this flag
 // before calling GetExtendedAgentCard. Pair it with a2asrv.WithExtendedAgentCard
-// (or WithExtendedAgentCardProducer) on the request handler.
+// (or WithExtendedAgentCardProducer) on the request handler. If the handler
+// uses a2asrv.WithCapabilityChecks, set ExtendedAgentCard: true there too, or
+// the handler rejects the call with a2a.ErrUnsupportedOperation.
 func WithExtendedAgentCard() ServerOption {
 	return func(o *ServerOptions) {
 		o.ExtendedAgentCard = true

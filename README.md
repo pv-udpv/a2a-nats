@@ -329,6 +329,9 @@ handler and advertise it on the registry card:
 ```go
 handler := a2asrv.NewHandler(agent,
     a2asrv.WithExtendedAgentCard(extendedCard), // or WithExtendedAgentCardProducer
+    // If you use capability checks, enable the extended card there too,
+    // otherwise the handler returns a2a.ErrUnsupportedOperation:
+    a2asrv.WithCapabilityChecks(&a2a.AgentCapabilities{ExtendedAgentCard: true}),
 )
 server, err := natsserver.NewServer(handler,
     natsserver.WithAgentID("my-agent"),
