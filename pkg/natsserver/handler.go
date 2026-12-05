@@ -564,7 +564,8 @@ func (s *Server) buildAgentCard() *a2a.AgentCard {
 		Skills:              skills,
 		SupportedInterfaces: interfaces,
 		Capabilities: a2a.AgentCapabilities{
-			Streaming: true,
+			Streaming:         true,
+			ExtendedAgentCard: s.opts.ExtendedAgentCard,
 		},
 	}
 }

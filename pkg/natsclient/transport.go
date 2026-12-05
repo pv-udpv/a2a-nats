@@ -502,9 +502,40 @@ func (t *Transport) DeleteTaskPushConfig(ctx context.Context, params a2aclient.S
 	return err
 }
 
-// GetExtendedAgentCard retrieves the extended Agent Card.
+// GetExtendedAgentCard retrieves the extended (authenticated) Agent Card.
+//
+// The request is sent via Request/Reply on the agent's general entry subject.
+// If the server has no extended card, the returned error wraps
+// a2a.ErrExtendedCardNotConfigured or a2a.ErrUnsupportedOperation (when the
+// handler's capability checks disable it) so callers can use errors.Is.
 func (t *Transport) GetExtendedAgentCard(ctx context.Context, params a2aclient.ServiceParams, req *a2a.GetExtendedAgentCardRequest) (*a2a.AgentCard, error) {
-	return nil, fmt.Errorf("extended agent card not implemented in phase 1")
+	subject, err := t.resolveSubject(params)
+	if err != nil {
+		return nil, fmt.Errorf("resolve subject: %w", err)
+	}
+	if req == nil {
+		req = &a2a.GetExtendedAgentCardRequest{}
+	}
+	data, err := t.codec.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+	reply, err := t.doRequest(subject, data, "agentCard/getExtended")
+	if err != nil {
+		// Errors cross NATS as text; restore the SDK sentinels so callers
+		// can use errors.Is.
+		for _, sentinel := range []error{a2a.ErrExtendedCardNotConfigured, a2a.ErrUnsupportedOperation} {
+			if strings.Contains(err.Error(), sentinel.Error()) {
+				return nil, fmt.Errorf("%w: %w", sentinel, err)
+			}
+		}
+		return nil, err
+	}
+	var card a2a.AgentCard
+	if err := t.codec.Unmarshal(reply.Data, &card); err != nil {
+		return nil, fmt.Errorf("parse agent card: %w (data: %s)", err, string(reply.Data))
+	}
+	return &card, nil
 }
 
 // Destroy cleans up transport resources.
